@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+    "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+    "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+
+<suppressions>
+    <!-- Fuentes generadas por openapi-generator -->
+    <suppress files=".*[\\/]generated(-sources)?[\\/].*" checks=".*"/>
+
+    <!-- Tests: relajar longitud de línea -->
+    <suppress files=".*Test\.java$" checks="LineLength"/>
+    <suppress files=".*IT\.java$" checks="LineLength"/>
+    <suppress files=".*IntegrationTest\.java$" checks="LineLength"/>
+
+    <!-- Entidad de persistencia: puede necesitar múltiples variables -->
+    <suppress files="PaymentOrderEntity\.java" checks="MultipleVariableDeclarations"/>
+</suppressions>

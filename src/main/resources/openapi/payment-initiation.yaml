@@ -1,0 +1,330 @@
+openapi: 3.0.3
+
+info:
+  title: BIAN Payment Initiation Service
+  description: |
+    Microservicio REST alineado al **Service Domain BIAN: Payment Initiation**
+    (Business Qualifier: PaymentOrder).
+
+    Migrado desde el servicio SOAP legado de órdenes de pago.
+    Sigue el estándar BIAN v12 para nomenclatura de recursos, BQs y estados.
+  version: 1.0.0
+  contact:
+    name: Integration Team
+
+servers:
+  - url: http://localhost:8080
+    description: Local Development
+
+tags:
+  - name: PaymentOrder
+    description: BIAN BQ - PaymentOrder bajo el SD Payment Initiation
+
+paths:
+  /payment-initiation/payment-orders:
+    post:
+      summary: Initiate a Payment Order
+      description: |
+        Inicia una nueva orden de pago alineada al BIAN Control Record Payment Initiation.
+        El recurso creado queda en estado **INITIATED**.
+      operationId: initiatePaymentOrder
+      tags:
+        - PaymentOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentOrderInitiateRequest'
+            example:
+              externalId: "EXT-123"
+              payerAccountId: "EC12DEBTOR"
+              payeeAccountId: "EC98CREDITOR"
+              paymentAmount: 150.75
+              currency: "USD"
+              paymentType: "CREDIT_TRANSFER"
+              requestedExecutionDate: "2025-10-31"
+              remittanceInfo: "Factura 001-123"
+      responses:
+        '201':
+          description: Orden de pago iniciada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentOrderInitiateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /payment-initiation/payment-orders/{paymentOrderId}:
+    get:
+      summary: Retrieve a Payment Order
+      description: Recupera la información completa de una orden de pago por su identificador único.
+      operationId: retrievePaymentOrder
+      tags:
+        - PaymentOrder
+      parameters:
+        - $ref: '#/components/parameters/PaymentOrderId'
+      responses:
+        '200':
+          description: Orden de pago recuperada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentOrderRetrieveResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /payment-initiation/payment-orders/{paymentOrderId}/status:
+    get:
+      summary: Retrieve Payment Order Status
+      description: Recupera únicamente el estado actual de una orden de pago.
+      operationId: retrievePaymentOrderStatus
+      tags:
+        - PaymentOrder
+      parameters:
+        - $ref: '#/components/parameters/PaymentOrderId'
+      responses:
+        '200':
+          description: Estado de la orden de pago recuperado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentOrderStatusResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  parameters:
+    PaymentOrderId:
+      name: paymentOrderId
+      in: path
+      required: true
+      description: Identificador único de la orden de pago (UUID)
+      schema:
+        type: string
+        format: uuid
+        example: "550e8400-e29b-41d4-a716-446655440000"
+
+  schemas:
+    # ── Requests ────────────────────────────────────────────────
+    PaymentOrderInitiateRequest:
+      type: object
+      required:
+        - payerAccountId
+        - payeeAccountId
+        - paymentAmount
+        - currency
+        - paymentType
+        - requestedExecutionDate
+      properties:
+        externalId:
+          type: string
+          description: |
+            Identificador externo proporcionado por el iniciador (campo legacy SOAP: `externalId`).
+            Actúa como clave de idempotencia/correlación. Si se repite, el sistema debe devolver
+            la orden ya existente en lugar de crear una nueva.
+          maxLength: 100
+          example: "EXT-123"
+        payerAccountId:
+          type: string
+          description: |
+            Identificador de la cuenta ordenante (campo legacy SOAP: `debtorIban`).
+            Acepta IBAN o código de cuenta interno según la entidad.
+          maxLength: 100
+          example: "EC12DEBTOR"
+        payeeAccountId:
+          type: string
+          description: |
+            Identificador de la cuenta beneficiaria (campo legacy SOAP: `creditorIban`).
+            Acepta IBAN o código de cuenta interno según la entidad.
+          maxLength: 100
+          example: "EC98CREDITOR"
+        paymentAmount:
+          type: number
+          description: "Importe de la orden de pago (campo legacy SOAP: `amount`). Debe ser positivo."
+          minimum: 0.01
+          example: 150.75
+        currency:
+          type: string
+          description: "Código ISO 4217 de la moneda (3 caracteres). Campo legacy SOAP: `currency`."
+          minLength: 3
+          maxLength: 3
+          example: "USD"
+        paymentType:
+          $ref: '#/components/schemas/PaymentType'
+        requestedExecutionDate:
+          type: string
+          format: date
+          description: |
+            Fecha solicitada de ejecución del pago (campo legacy SOAP: `requestedExecutionDate`, tipo xsd:date).
+            Formato ISO 8601: YYYY-MM-DD.
+          example: "2025-10-31"
+        remittanceInfo:
+          type: string
+          description: |
+            Información de remesa libre (campo legacy SOAP: `remittanceInfo`, minOccurs="0").
+            Equivale al concepto ISO 20022 RemittanceInformation.
+          maxLength: 1000
+          example: "Factura 001-123"
+
+    # ── Responses ────────────────────────────────────────────────
+    PaymentOrderInitiateResponse:
+      type: object
+      properties:
+        paymentOrderId:
+          type: string
+          format: uuid
+          description: "Identificador único generado para la orden de pago (campo legacy SOAP: `paymentOrderId`)"
+        externalId:
+          type: string
+          description: "Identificador externo del iniciador (campo legacy SOAP: `externalId`). Permite correlación."
+        paymentOrderStatus:
+          $ref: '#/components/schemas/PaymentOrderStatus'
+        initiatedDate:
+          type: string
+          format: date-time
+          description: Fecha y hora de inicio de la orden (ISO 8601)
+
+    PaymentOrderRetrieveResponse:
+      type: object
+      properties:
+        paymentOrderId:
+          type: string
+          format: uuid
+        externalId:
+          type: string
+          description: "Identificador externo del iniciador (campo legacy SOAP: `externalId`)"
+        payerAccountId:
+          type: string
+          description: "Cuenta ordenante (campo legacy SOAP: `debtorIban`)"
+        payeeAccountId:
+          type: string
+          description: "Cuenta beneficiaria (campo legacy SOAP: `creditorIban`)"
+        paymentAmount:
+          type: number
+          description: "Importe (campo legacy SOAP: `amount`)"
+        currency:
+          type: string
+        paymentType:
+          $ref: '#/components/schemas/PaymentType'
+        paymentOrderStatus:
+          $ref: '#/components/schemas/PaymentOrderStatus'
+        remittanceInfo:
+          type: string
+          description: "Información de remesa (campo legacy SOAP: `remittanceInfo`)"
+        requestedExecutionDate:
+          type: string
+          format: date
+          description: "Fecha de ejecución solicitada (campo legacy SOAP: `requestedExecutionDate`)"
+        initiatedDate:
+          type: string
+          format: date-time
+        lastUpdatedDate:
+          type: string
+          format: date-time
+          description: "Fecha de última actualización (campo legacy SOAP: `lastUpdate`)"
+
+    PaymentOrderStatusResponse:
+      type: object
+      properties:
+        paymentOrderId:
+          type: string
+          format: uuid
+        paymentOrderStatus:
+          $ref: '#/components/schemas/PaymentOrderStatus'
+          description: |
+            Estado actual. Mapeo desde legacy SOAP:
+            - SOAP `ACCEPTED` → `INITIATED`
+            - SOAP `SETTLED` → `COMPLETED`
+        statusReason:
+          type: string
+          description: "Raz\u00f3n opcional del estado actual"
+        lastUpdatedDate:
+          type: string
+          format: date-time
+          description: "Fecha de \u00faltima actualizaci\u00f3n (campo legacy SOAP: `lastUpdate`)"
+
+    # ── Enumerations ─────────────────────────────────────────────
+    PaymentOrderStatus:
+      type: string
+      description: |
+        Estado del ciclo de vida de la orden de pago (BIAN lifecycle):
+        - **INITIATED**: Orden creada, pendiente de validación
+        - **PENDING**: En proceso de validación/autorización
+        - **AUTHORIZED**: Autorizada, pendiente de exécución
+        - **PROCESSING**: En ejecución en el sistema core
+        - **COMPLETED**: Completada con éxito
+        - **REJECTED**: Rechazada por reglas de negocio
+        - **CANCELLED**: Cancelada por el iniciador
+      enum:
+        - INITIATED
+        - PENDING
+        - AUTHORIZED
+        - PROCESSING
+        - COMPLETED
+        - REJECTED
+        - CANCELLED
+
+    PaymentType:
+      type: string
+      description: Tipo de instrucción de pago
+      enum:
+        - CREDIT_TRANSFER
+        - DIRECT_DEBIT
+        - INSTANT_PAYMENT
+        - INTERNAL_TRANSFER
+
+    # ── RFC 7807 Problem Details ──────────────────────────────────
+    ProblemDetail:
+      type: object
+      description: RFC 7807 Problem Details for HTTP APIs
+      properties:
+        type:
+          type: string
+          description: URI que identifica el tipo de problema
+        title:
+          type: string
+          description: Resumen legible del tipo de problema
+        status:
+          type: integer
+          description: Código HTTP del problema
+        detail:
+          type: string
+          description: Explicación legible específica de esta ocurrencia
+        instance:
+          type: string
+          description: URI que identifica la ocurrencia específica del problema
+
+  responses:
+    BadRequest:
+      description: Solicitud inválida - parámetros incorrectos o faltantes
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    UnprocessableEntity:
+      description: Entidad no procesable - datos semánticamente incorrectos
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    InternalServerError:
+      description: Error interno del servidor
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'

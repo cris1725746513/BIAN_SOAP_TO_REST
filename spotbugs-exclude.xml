@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    SpotBugs exclusion filter for BIAN Payment Initiation Service.
+    Excluye el código generado por openapi-generator y DTOs de falsos positivos.
+-->
+<FindBugsFilter>
+
+    <!-- Excluir clases generadas por openapi-generator -->
+    <Match>
+        <Package name="~com\.bian\.integration\.consumer\.adapter\.web\.api.*"/>
+    </Match>
+    <Match>
+        <Package name="~com\.bian\.integration\.consumer\.adapter\.web\.dto.*"/>
+    </Match>
+
+    <!-- Ignorar análisis de equals/hashCode autogenerados por Lombok en entidades -->
+    <Match>
+        <Class name="~.*Entity"/>
+        <Bug pattern="EQ_DOESNT_OVERRIDE_EQUALS"/>
+    </Match>
+
+    <!-- Ignorar posibles null-checks en código de mappers (MapStruct genera código seguro) -->
+    <Match>
+        <Class name="~.*MapperImpl"/>
+        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+    </Match>
+
+</FindBugsFilter>

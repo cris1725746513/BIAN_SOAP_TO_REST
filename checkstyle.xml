@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+    Checkstyle configuration for BIAN Payment Initiation Service.
+    Aplica convenciones de nomenclatura Java, importaciones limpias y estructura básica.
+-->
+<module name="Checker">
+    <property name="severity" value="error"/>
+    <property name="fileExtensions" value="java"/>
+
+    <!-- Carga archivo de supresiones -->
+    <module name="SuppressionFilter">
+        <property name="file" value="${project.basedir}/checkstyle-suppressions.xml"
+                  default="checkstyle-suppressions.xml"/>
+        <property name="optional" value="true"/>
+    </module>
+
+    <!-- Excluir fuentes generadas por openapi-generator -->
+    <module name="BeforeExecutionExclusionFileFilter">
+        <property name="fileNamePattern" value=".*[\\/]generated(-sources)?[\\/].*"/>
+    </module>
+
+    <!-- Longitud máxima por línea -->
+    <module name="LineLength">
+        <property name="max" value="120"/>
+    </module>
+
+    <!-- ── TreeWalker: reglas a nivel de árbol AST ───────────────────────── -->
+    <module name="TreeWalker">
+
+        <!-- Declaración de paquete obligatoria -->
+        <module name="PackageDeclaration"/>
+
+        <!-- Nombres de tipos (PascalCase) -->
+        <module name="TypeName">
+            <property name="format" value="^[A-Z][a-zA-Z0-9]*$"/>
+        </module>
+
+        <!-- Nombres de métodos (camelCase) -->
+        <module name="MethodName">
+            <property name="format" value="^[a-z][a-zA-Z0-9]*$"/>
+        </module>
+
+        <!-- Nombres de atributos de instancia -->
+        <module name="MemberName">
+            <property name="format" value="^[a-z][a-zA-Z0-9]*$"/>
+        </module>
+
+        <!-- Nombres de constantes (UPPER_SNAKE_CASE) -->
+        <module name="ConstantName">
+            <property name="format" value="^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"/>
+        </module>
+
+        <!-- Nombres de parámetros -->
+        <module name="ParameterName">
+            <property name="format" value="^[a-z][a-zA-Z0-9]*$"/>
+        </module>
+
+        <!-- Nombres de variables locales -->
+        <module name="LocalVariableName">
+            <property name="format" value="^[a-z][a-zA-Z0-9]*$"/>
+        </module>
+
+        <!-- Importaciones sin wildcard -->
+        <module name="AvoidStarImport"/>
+
+        <!-- Importaciones sin duplicados ni sin uso -->
+        <module name="UnusedImports"/>
+        <module name="RedundantImport"/>
+
+        <!-- Llaves obligatorias en bloques de control -->
+        <module name="NeedBraces"/>
+
+        <!-- equals() y hashCode() siempre juntos -->
+        <module name="EqualsHashCode"/>
+
+        <!-- Modificadores en orden canónico -->
+        <module name="ModifierOrder"/>
+
+        <!-- No hay bloques vacíos sin comentario explicativo -->
+        <module name="EmptyBlock">
+            <property name="option" value="text"/>
+        </module>
+
+        <!-- Una declaración de variable por línea -->
+        <module name="MultipleVariableDeclarations"/>
+
+        <!-- Espacios tras comas y punto y coma -->
+        <module name="WhitespaceAfter">
+            <property name="tokens" value="COMMA, SEMI"/>
+        </module>
+
+    </module>
+
+</module>

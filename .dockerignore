@@ -1,0 +1,25 @@
+# Git / IDE
+.git
+.gitignore
+*.md
+.idea
+*.iml
+.vscode
+
+# Maven build output
+target/
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Tests / Quality
+src/test/
+checkstyle*.xml
+spotbugs*.xml
+jacoco*.exec
+
+# OS
+.DS_Store
+Thumbs.db
